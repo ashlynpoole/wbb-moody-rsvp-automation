@@ -2,22 +2,33 @@ import hashlib
 import time
 from datetime import datetime, timezone
 import gspread
+import os
 from google.oauth2.service_account import Credentials
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
 ]
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
-CREDS_FILE = "data/google_credentials.json"
 EVENTS_TAB = "Events"
 
 _cache = {"rows": None, "expires_at": 0.0}
 CACHE_TTL = 60
 
 
+def get_google_creds(scopes):
+    for candidate in (
+        os.path.join(BASE_DIR, "data", "google_credentials.json"),
+        os.path.join(BASE_DIR, "google_credentials.json"),
+    ):
+        if os.path.exists(candidate):
+            return Credentials.from_service_account_file(candidate, scopes=scopes)
+
+    raise FileNotFoundError("Google credentials file not found in data/ or project root.")
+
 def get_events_worksheet():
-    creds = Credentials.from_service_account_file(CREDS_FILE, scopes=SCOPES)
+    creds = get_google_creds(SCOPES)
     client = gspread.authorize(creds)
     sheet = client.open_by_key(SPREADSHEET_ID)
     return sheet.worksheet(EVENTS_TAB)

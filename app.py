@@ -17,16 +17,21 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive"
 ]
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-CREDENTIALS_PATH = os.path.join(BASE_DIR, "data", "google_credentials.json")
+SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
+
+def get_google_creds(scopes):
+    for candidate in (
+        os.path.join(BASE_DIR, "data", "google_credentials.json"),
+        os.path.join(BASE_DIR, "google_credentials.json"),
+    ):
+        if os.path.exists(candidate):
+            return Credentials.from_service_account_file(candidate, scopes=scopes)
+
+    raise FileNotFoundError("Google credentials file not found in data/ or project root.")
 
 # 2. Explicitly pass the scopes here
-creds = Credentials.from_service_account_file(
-    CREDENTIALS_PATH, scopes=SCOPES
-)
+creds = get_google_creds(SCOPES)
 client = gspread.authorize(creds)
-
-# Paste the long alphanumeric ID string from your Google Sheet URL link here:
-SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
 
 def fetch_live_athlete_info(target_id):
     """Connects to Google Sheets and looks up the athlete's name by their ID."""
