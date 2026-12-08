@@ -5,12 +5,11 @@ from urllib.parse import quote
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
 from google.oauth2.service_account import Credentials
-
 import email_config
+from flask import request
+from zoneinfo import ZoneInfo
 
 SENDGRID_API_KEY = email_config.SENDGRID_API_KEY
-BASE_WEB_URL = "http://127.0.0.1:5000"  # Update to your production URL later if hosted
-
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive"
@@ -27,10 +26,34 @@ client = gspread.authorize(creds)
 # Paste the long alphanumeric ID string from your Google Sheet URL link here:
 SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
 
+# Set BASE_URL in Render's Environment tab to https://<your-service>.onrender.com
+ENV_BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
+DEFAULT_LOCAL_URL = "http://127.0.0.1:5000"
+
+def get_base_url():
+    if ENV_BASE_URL:
+        return ENV_BASE_URL
+    try:
+        host = request.host_url.rstrip("/")
+        if host:
+            return host
+    except RuntimeError:
+        # Outside a Flask request (e.g., reminder.py or broadcast.py)
+        pass
+    return DEFAULT_LOCAL_URL
+
+CENTRAL_TZ = ZoneInfo("America/Chicago")
+
+def now_central() -> datetime:
+    return datetime.now(CENTRAL_TZ)
+
+def timestamp_central() -> str:
+    return now_central().strftime("%Y-%m-%d %H:%M:%S")
+
 def send_one_week_reminders():
     # 1. Calculate the target date (Exactly 7 days from today)
-    today_str = datetime.now().strftime("%Y-%m-%d")
-    target_date = (datetime.now() + timedelta(days=7)).strftime("%Y-%m-%d")
+    today_str = now_central().strftime("%Y-%m-%d")
+    target_date = (now_central() + timedelta(days=7)).strftime("%Y-%m-%d")
     print(f"🔍 Scanning for events happening on: {target_date} (7 days out)")
 
     # 2. Grab all records from the RSVP sheet
@@ -62,8 +85,8 @@ def send_one_week_reminders():
 
 
             # Generate unique 1-click response URLs for this specific event and athlete
-            yes_url = f"{BASE_WEB_URL}/response?id={encoded_id}&event={encoded_event}&date={encoded_date}&status=yes"
-            no_url = f"{BASE_WEB_URL}/response?id={encoded_id}&event={encoded_event}&date={encoded_date}&status=no"
+            yes_url = f"{get_base_url()}/response?id={encoded_id}&event={encoded_event}&date={encoded_date}&status=yes"
+            no_url = f"{get_base_url()}/response?id={encoded_id}&event={encoded_event}&date={encoded_date}&status=no"
 
             # 2. Build the visual HTML block with your pastel light blue (#8ECAE6) button
             events_html_blocks = f"""
@@ -83,7 +106,6 @@ def send_one_week_reminders():
 
             {events_html_blocks}
             """
-
 
             # 6. Send via SendGrid
             message = Mail(

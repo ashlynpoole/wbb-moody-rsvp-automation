@@ -5,7 +5,9 @@ import os
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
 import os
+from app import get_base_url
 import email_config
+from flask import request
 
 # Configuration Setup
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -16,9 +18,22 @@ SCOPES = [
 ]
 SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
 
-# When running locally, this is the base web link. 
-# (When you launch this online later, you will change this to your real website url!)
-BASE_WEB_URL = "http://127.0.0.1:5000"      
+# Set BASE_URL in Render's Environment tab to https://<your-service>.onrender.com
+ENV_BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
+DEFAULT_LOCAL_URL = "http://127.0.0.1:5000"
+
+
+def get_base_url():
+    if ENV_BASE_URL:
+        return ENV_BASE_URL
+    try:
+        host = request.host_url.rstrip("/")
+        if host:
+            return host
+    except RuntimeError:
+        # Outside a Flask request (e.g., reminder.py or broadcast.py)
+        pass
+    return DEFAULT_LOCAL_URL
 
 def send_monthly_rsvp_links():
     print("🚀 Initializing monthly RSVP broadcast!")
@@ -47,7 +62,7 @@ def send_monthly_rsvp_links():
             continue
             
         # 4. Generate the exact custom URL that app.py is waiting for!
-        personal_url = f"{BASE_WEB_URL}/rsvp/{athlete_id}"
+        personal_url = f"{get_base_url()}/rsvp/{athlete_id}"
         
         # 5. Formulate the text notification copy
         message_body_html = f"""

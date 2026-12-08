@@ -5,6 +5,7 @@ import gspread
 from google.oauth2.service_account import Credentials
 from sendgrid import SendGridAPIClient
 from sendgrid.helpers.mail import Mail
+from zoneinfo import ZoneInfo
 
 # Import our secure credentials layout file
 import email_config
@@ -49,6 +50,14 @@ def get_base_url():
         pass
     return DEFAULT_LOCAL_URL
 
+CENTRAL_TZ = ZoneInfo("America/Chicago")
+
+def now_central() -> datetime:
+    return datetime.now(CENTRAL_TZ)
+
+def timestamp_central() -> str:
+    return now_central().strftime("%Y-%m-%d %H:%M:%S")
+
 def fetch_live_athlete_info(target_id):
     """Connects to Google Sheets and looks up the athlete's name by their ID."""
     try:
@@ -71,14 +80,14 @@ def get_upcoming_events():
     rows = load_all_events(use_cache=True)
 
     upcoming_events = []
-    today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    today = now_central().replace(hour=0, minute=0, second=0, microsecond=0)
 
     for ev in rows:
         title = ev.get("title", "")
         date_string = ev.get("date", "")
 
         try:
-            event_date = datetime.strptime(date_string.strip(), "%Y-%m-%d")
+            event_date = datetime.strptime(date_string.strip(), "%Y-%m-%d").replace(tzinfo=CENTRAL_TZ)
 
             if event_date >= today:
                 upcoming_events.append({
@@ -141,7 +150,7 @@ def submit_rsvp():
     athlete_name = request.form.get("athlete_name", "Unknown Athlete")
     athlete_email = request.form.get("athlete_email", "Unknown Email")
     total_events = int(request.form.get("total_events", 0))
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = timestamp_central()
     
     try:
         # Connect and target your active cloud spreadsheet
@@ -213,7 +222,7 @@ def handle_email_response():
     event_title = request.args.get("event", "").strip()
     event_date = request.args.get("date", "").strip()
     status = request.args.get("status", "").strip().lower()
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    timestamp = timestamp_central()
 
     athlete_name, athlete_email = fetch_live_athlete_info(athlete_id)
     if not athlete_name:

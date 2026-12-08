@@ -1,6 +1,7 @@
 import hashlib
 import time
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import gspread
 import os
 from google.oauth2.service_account import Credentials
@@ -16,6 +17,13 @@ EVENTS_TAB = "Events"
 _cache = {"rows": None, "expires_at": 0.0}
 CACHE_TTL = 60
 
+CENTRAL_TZ = ZoneInfo("America/Chicago")
+
+def now_central() -> datetime:
+    return datetime.now(CENTRAL_TZ)
+
+def timestamp_central() -> str:
+    return now_central().strftime("%Y-%m-%d %H:%M:%S")
 
 def get_google_creds(scopes):
     for candidate in (
@@ -76,7 +84,7 @@ def append_new_events(scraped_events: list[dict]) -> int:
         if str(r.get("Event Key", "")).strip()
     }
 
-    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    timestamp = timestamp_central()
     new_rows = []
 
     for item in scraped_events:
