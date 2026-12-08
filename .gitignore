@@ -6,3 +6,5 @@ __pycache__/
 *.sqlite3
 email_config.py
 data/google_credentials.json
+google_credentials.json
+logs/
