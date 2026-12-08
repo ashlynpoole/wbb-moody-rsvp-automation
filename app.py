@@ -29,9 +29,25 @@ def get_google_creds(scopes):
 
     raise FileNotFoundError("Google credentials file not found in data/ or project root.")
 
-# 2. Explicitly pass the scopes here
+# Explicitly pass the scopes here
 creds = get_google_creds(SCOPES)
 client = gspread.authorize(creds)
+
+# Set BASE_URL in Render's Environment tab to https://<your-service>.onrender.com
+ENV_BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
+DEFAULT_LOCAL_URL = "http://127.0.0.1:5000"
+
+def get_base_url():
+    if ENV_BASE_URL:
+        return ENV_BASE_URL
+    try:
+        host = request.host_url.rstrip("/")
+        if host:
+            return host
+    except RuntimeError:
+        # Outside a Flask request (e.g., reminder.py or broadcast.py)
+        pass
+    return DEFAULT_LOCAL_URL
 
 def fetch_live_athlete_info(target_id):
     """Connects to Google Sheets and looks up the athlete's name by their ID."""
@@ -98,6 +114,10 @@ def send_automated_email(recipient_email, subject, body_text):
 
 # --- Minimal Flask web UI and JSON API ---
 app = Flask(__name__)
+
+@app.route("/")
+def index():
+    return "Moody Center RSVP service is running.", 200
 
 @app.route('/rsvp/<athlete_id>', methods=['GET'])
 def rsvp_portal(athlete_id):
@@ -270,4 +290,4 @@ def api_events():
 
 
 if __name__ == '__main__':
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    app.run(debug=True, host="127.0.0.1", port=5000)
