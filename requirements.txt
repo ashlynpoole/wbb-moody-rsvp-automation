@@ -2,3 +2,6 @@ requests
 beautifulsoup4
 Flask
 gunicorn
+gspread
+google-auth
+sendgrid
