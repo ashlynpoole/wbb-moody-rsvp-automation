@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Response Received | Moody Center</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f7f9fc;
+            color: #000000;
+            text-align: center;
+            padding: 50px 20px;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        .card {
+            background-color: #ffffff;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 40px 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            border-top: 5px solid #8ECAE6; /* Pastel blue brand touch */
+        }
+        h2 {
+            color: #000000;
+            margin-top: 0;
+            font-size: 24px;
+        }
+        p {
+            font-size: 17px;
+            color: #000000;
+            line-height: 1.5;
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>{{ heading }}</h2>
+        <p>{{ message | safe }}</p>
+    </div>
+</body>
+</html>

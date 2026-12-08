@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Upcoming Events RSVP</title>
+    <style>
+      body { 
+        font-family: system-ui, -apple-system, Arial, sans-serif; 
+        max-width: 700px; 
+        margin: 3rem auto; 
+        padding: 0 1.5rem; 
+        background-color: #f4f6f9; 
+        color: #2c3e50;
+      }
+      h1 { 
+        color: #1a2a3a; 
+        margin-bottom: 0.25rem; 
+        font-size: 2.25rem;
+        font-weight: 700;
+      }
+      h2 {
+        color: #2c3e50;
+        font-size: 1.25rem;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .event-card {
+        background: #ffffff;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        border: 1px solid #eef2f5;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .event-info strong {
+        font-size: 1.1rem;
+        color: #1a2a3a;
+        display: block;
+        margin-bottom: 0.25rem;
+      }
+      .event-date {
+        font-size: 0.85rem;
+        color: #7f8c8d;
+      }
+      .rsvp-btn {
+        padding: 0.5rem 1.25rem;
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        border: 2px solid transparent;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+        background-color: #e8f8f5;
+        color: #1abc9c;
+        border-color: #1abc9c;
+      }
+      .rsvp-btn input[type="checkbox"] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Welcome, {{ name }}!</h1>
+    <p style="color: #7f8c8d; margin-bottom: 2.5rem; font-size: 1.05rem;">Please review this month's upcoming events below.</p>
+
+    <h2>Upcoming Moody Events</h2>
+    {% if events %}
+      <form action="/submit-rsvp" method="POST">
+        <input type="hidden" name="athlete_id" value="{{ request.path.split('/')[-1] }}">
+        <input type="hidden" name="athlete_name" value="{{ name }}">
+        <input type="hidden" name="athlete_email" value="{{ email }}">
+
+        {% for ev in events %}
+          <div class="event-card">
+            <div class="event-info">
+              <strong>{{ ev.title }}</strong>
+              <span class="event-date">🗓️ {{ ev.date }}</span>
+            </div>
+            
+            <div class="rsvp-options">
+              <input type="hidden" name="event_title_{{ loop.index }}" value="{{ ev.title }}">
+              <input type="hidden" name="event_date_{{ loop.index }}" value="{{ ev.date }}">
+
+              <label class="rsvp-btn" id="label_{{ loop.index }}">
+                <!-- We removed onchange and added class="rsvp-checkbox" and data-index -->
+                <input type="checkbox" name="rsvp_{{ loop.index }}" value="Going" id="check_{{ loop.index }}" class="rsvp-checkbox" data-index="{{ loop.index }}"> 
+                <span id="text_{{ loop.index }}">Going?</span>
+              </label>
+            </div>
+          </div>
+        {% endfor %}
+        
+        <input type="hidden" name="total_events" value="{{ events|length }}">
+        
+        <button type="submit" style="background-color: #1a2a3a; color: white; width: 100%; padding: 1rem; border: none; border-radius: 8px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 1.5rem;">
+          Submit Responses
+        </button>
+      </form>
+    {% else %}
+      <p>No upcoming events found.</p>
+    {% endif %}
+
+    <!-- Link Flask directly to your clean external JavaScript file -->
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+  </body>
+</html>
