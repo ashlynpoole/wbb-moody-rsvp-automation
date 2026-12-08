@@ -1,0 +1,42 @@
+name: Daily RSVP Reminders
+
+on:
+  schedule:
+    - cron: "0 15 * * *"
+  workflow_dispatch:
+
+jobs:
+  run-reminders:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ secrets.BASE_URL }}
+      GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+      SENDGRID_API_KEY: ${{ secrets.SENDGRID_API_KEY }}
+      SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+      MARYS_EMAIL: ${{ secrets.MARYS_EMAIL }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Write runtime secrets to disk
+        run: |
+          printf '%s\n' "$GOOGLE_CREDENTIALS_JSON" > google_credentials.json
+          cat << 'EOF' > email_config.py
+          import os
+
+          SENDGRID_API_KEY = os.environ["SENDGRID_API_KEY"]
+          SENDER_EMAIL = os.environ["SENDER_EMAIL"]
+          MARYS_EMAIL = os.environ["MARYS_EMAIL"]
+          EOF
+
+      - name: Run reminder script
+        run: python reminder.py
