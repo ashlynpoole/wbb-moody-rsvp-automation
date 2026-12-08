@@ -1,5 +1,4 @@
 from datetime import datetime
-import sqlite3
 import os
 from flask import Flask, render_template, jsonify, request
 import gspread
@@ -9,6 +8,9 @@ from sendgrid.helpers.mail import Mail
 
 # Import our secure credentials layout file
 import email_config
+
+# Import the function to load all events from Google Sheets
+from events_sheets import load_all_events
 
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
@@ -23,7 +25,6 @@ creds = Credentials.from_service_account_file(
 )
 client = gspread.authorize(creds)
 
-DB_PATH = os.path.join(BASE_DIR, "data", "events_database.db")
 # Paste the long alphanumeric ID string from your Google Sheet URL link here:
 SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
 
@@ -45,45 +46,34 @@ def fetch_live_athlete_info(target_id):
         return None, None
     
 def get_upcoming_events():
-    """Fetches tracked events from SQLite and filters out events that have already happened."""
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    
-    # 1. Pull all events from the database
-    cursor.execute("SELECT title, date FROM events")
-    rows = cursor.fetchall()
-    conn.close()
-    
+    """Fetches tracked events from Google Sheets and filters out events that have already happened."""
+    rows = load_all_events(use_cache=True)
+
     upcoming_events = []
-    # Get today's date at midnight so we include events happening later today
     today = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-    
-    for row in rows:
-        title, date_string = row[0], row[1]
-        
+
+    for ev in rows:
+        title = ev.get("title", "")
+        date_string = ev.get("date", "")
+
         try:
-            # 2. Convert the website text format into a Python datetime object
             event_date = datetime.strptime(date_string.strip(), "%Y-%m-%d")
-            
-            # 3. Only keep the event if it happens today or in the future
+
             if event_date >= today:
                 upcoming_events.append({
                     "title": title,
                     "date": date_string,
-                    "parsed_date": event_date  # Used for sorting
+                    "parsed_date": event_date
                 })
         except ValueError:
-            # Fallback if a date string looks unexpected (like "TBA" or "Unknown Date")
-            # We keep it just in case so you don't miss an event
             upcoming_events.append({
                 "title": title,
                 "date": date_string,
-                "parsed_date": today  # Place at the top of the list
+                "parsed_date": today
             })
 
-    # 4. Sort the list so the very next chronological event appears at the top
     upcoming_events.sort(key=lambda x: x["parsed_date"])
-    
+
     return upcoming_events
 
 def send_automated_email(recipient_email, subject, body_text):

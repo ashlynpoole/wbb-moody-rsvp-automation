@@ -27,9 +27,6 @@ client = gspread.authorize(creds)
 # Paste the long alphanumeric ID string from your Google Sheet URL link here:
 SPREADSHEET_ID = "1WKc2PzunUqT7YNXXbtvhyHCMWIx3ijehTAu6_gmxf5c"
 
-sheet = client.open_by_key(SPREADSHEET_ID).worksheet("RSVPs")
-records = sheet.get_all_records()
-
 def send_one_week_reminders():
     # 1. Calculate the target date (Exactly 7 days from today)
     today_str = datetime.now().strftime("%Y-%m-%d")
@@ -37,6 +34,7 @@ def send_one_week_reminders():
     print(f"🔍 Scanning for events happening on: {target_date} (7 days out)")
 
     # 2. Grab all records from the RSVP sheet
+    sheet = client.open_by_key(SPREADSHEET_ID).worksheet("RSVPs")
     all_rows = sheet.get_all_records()
     reminders_sent = 0
 
